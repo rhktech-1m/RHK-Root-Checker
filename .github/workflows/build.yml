@@ -1,7 +1,7 @@
 name: Find and extract Android source ZIP
-        id: source
-        shell: bash
-        run: |
+id: source
+shell: bash
+run: |
           set -euo pipefail
 
           ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' \
