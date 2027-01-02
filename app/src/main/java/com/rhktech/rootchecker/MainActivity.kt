@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val DarkPalette = darkColorScheme(
-    primary = Color(0xFF10B981),       // Neon Emerald
-    secondary = Color(0xFF38BDF8),     // Cyber Blue
-    background = Color(0xFF0B1120),    // Deep Slate
-    surface = Color(0xFF111827),       // Card Slate
+    primary = Color(0xFF10B981),
+    secondary = Color(0xFF38BDF8),
+    background = Color(0xFF0B1120),
+    surface = Color(0xFF111827),
     surfaceVariant = Color(0xFF1F2937),
     onPrimary = Color.Black,
     onBackground = Color(0xFFF8FAFC),
@@ -41,9 +41,9 @@ private val DarkPalette = darkColorScheme(
 )
 
 private val LightPalette = lightColorScheme(
-    primary = Color(0xFF059669),       // Clean Emerald
-    secondary = Color(0xFF0284C7),     // Crisp Sky Blue
-    background = Color(0xFFF4F7FA),    // Soft Ice Gray
+    primary = Color(0xFF059669),
+    secondary = Color(0xFF0284C7),
+    background = Color(0xFFF4F7FA),
     surface = Color.White,
     surfaceVariant = Color(0xFFE2E8F0),
     onPrimary = Color.White,
@@ -453,6 +453,24 @@ fun MoreToolsTab(report: ToolsReport?, onRefresh: () -> Unit, youtubeUrl: String
                 Spacer(Modifier.width(8.dp))
                 Text("Visit RHK Tech YouTube", color = Color.White, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+@Composable
+fun InfoSectionCard(title: String, content: String, isMono: Boolean = false) {
+    ElevatedCard(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                content,
+                fontSize = 12.sp,
+                fontFamily = if (isMono) FontFamily.Monospace else FontFamily.Default
+            )
         }
     }
 }
