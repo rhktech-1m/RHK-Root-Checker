@@ -1,5 +1,5 @@
 
-- name: Find and extract Android source ZIP
+  name: Find and extract Android source ZIP
   id: source
   shell: bash
   run: |
