@@ -1,136 +1,32 @@
-
-name: RHK TECH Root Checker - Build APK
+name: Build RHK Tech Root Checker APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - "*.zip"
-      - ".github/workflows/build.yml"
-
-permissions:
-  contents: write
-
-concurrency:
-  group: rhk-root-checker-build
-  cancel-in-progress: false
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Find and extract source ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          ZIP_FILE="$(python3 - <<'PY'
-          from pathlib import Path
-
-          files = [
-              p for p in Path(".").iterdir()
-              if p.is_file() and p.suffix.lower() == ".zip"
-          ]
-
-          if not files:
-              raise SystemExit("ERROR: No source ZIP found in repository root.")
-
-          latest = max(files, key=lambda p: p.stat().st_mtime)
-          print(latest.resolve())
-          PY
-          )"
-
-          echo "Selected source: $ZIP_FILE"
-
-          mkdir -p "$GITHUB_WORKSPACE/source"
-          unzip -q "$ZIP_FILE" -d "$GITHUB_WORKSPACE/source"
-
-          GRADLEW="$(find "$GITHUB_WORKSPACE/source" -type f -name gradlew -print -quit)"
-
-          if [[ -z "$GRADLEW" ]]; then
-            echo "::error::gradlew not found. Make sure the ZIP contains an Android Gradle project and Gradle wrapper."
-            exit 1
-          fi
-
-          PROJECT_DIR="$(dirname "$GRADLEW")"
-
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          chmod +x "$GRADLEW"
-
-          echo "Android project: $PROJECT_DIR"
-
-      - name: Set up Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
+          java-version: '17'
+          distribution: 'temurin'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses
-        shell: bash
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Build Debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          set -euo pipefail
+        run: gradle assembleDebug --no-daemon
 
-          ./gradlew --no-daemon --stacktrace clean assembleDebug
-
-      - name: Collect APK files
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p "$GITHUB_WORKSPACE/release-apks"
-
-          find "$PROJECT_DIR" -type f -path "*/build/outputs/apk/*" -name "*.apk" \
-            -exec cp -v {} "$GITHUB_WORKSPACE/release-apks/" \;
-
-          if ! find "$GITHUB_WORKSPACE/release-apks" -maxdepth 1 -type f -name "*.apk" | grep -q .; then
-            echo "::error::Build finished but no APK was found."
-            exit 1
-          fi
-
-          ls -lh "$GITHUB_WORKSPACE/release-apks"
-
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: RHK-TECH-Root-Checker-APK
-          path: release-apks/*.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: RHK TECH Root Checker - Build ${{ github.run_number }}
-          body: |
-            ## RHK TECH Root Checker
-
-            Automated Android APK build.
-
-            - Build: ${{ github.run_number }}
-            - Branch: ${{ github.ref_name }}
-            - Commit: ${{ github.sha }}
-
-            Download the APK from the release assets.
-          files: release-apks/*.apk
-          fail_on_unmatched_files: true
-          make_latest: true
+          name: RHK-Tech-Root-Checker-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
